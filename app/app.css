@@ -163,16 +163,16 @@ header.focus-mode:hover .nav-toolbar-btn > svg {
     border-left: 1px solid transparent;
     /* opacity: 0; */
 }
-.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) {
+:global(.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open))) {
     transform: translateX(30px);
     --sidebar-lights-shift: 0px;
 }
 
-.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button > svg, .sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-divider{
+:global(.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button > svg), :global(.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-divider) {
     opacity: 0;
     transition: opacity 0.05s ease 0.45s;
 }
-.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button:not(.sidebar-nav-button), .sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button.active:not(.sidebar-nav-button) {
+:global(.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button:not(.sidebar-nav-button)), :global(.sidebar-right.autohide:not(:hover):not(:focus-within):not(.menu-open):not(:has(.app-toolbar-menu.open)) .sidebar-button.active:not(.sidebar-nav-button)) {
     border: 1px solid transparent;
     background: transparent;
     transition: border 0.05s ease 0.45s, background 0.05s ease 0.45s;
@@ -187,13 +187,13 @@ header.focus-mode:hover .nav-toolbar-btn > svg {
     opacity: 1;
 }
 
-.sidebar-right:hover .sidebar-button > svg, .sidebar-right:hover .sidebar-divider, :global(.sidebar-right.hover-xe) .sidebar-button > svg, :global(.sidebar-right.hover-xe) .sidebar-divider {
+.sidebar-right:hover :global(.sidebar-button > svg), .sidebar-right:hover .sidebar-divider, :global(.sidebar-right.hover-xe .sidebar-button > svg), :global(.sidebar-right.hover-xe) .sidebar-divider {
     opacity: 1;
     transition: opacity 0.05s ease;
     transition-delay: 0.1s;
 }
 
-.sidebar-right:hover .sidebar-button:not(.sidebar-nav-button), .sidebar-right:hover .sidebar-button.active:not(.sidebar-nav-button), :global(.sidebar-right.hover-xe) .sidebar-button:not(.sidebar-nav-button), :global(.sidebar-right.hover-xe) .sidebar-button.active:not(.sidebar-nav-button) {
+.sidebar-right:hover :global(.sidebar-button:not(.sidebar-nav-button)), .sidebar-right:hover :global(.sidebar-button.active:not(.sidebar-nav-button)), :global(.sidebar-right.hover-xe .sidebar-button:not(.sidebar-nav-button)), :global(.sidebar-right.hover-xe .sidebar-button.active:not(.sidebar-nav-button)) {
     transition: border 0.05s ease, background 0.05s ease;
     transition-delay: 0.1s;
 }
@@ -237,7 +237,7 @@ header.focus-mode:hover .nav-toolbar-btn > svg {
     justify-content: center;
 }
 
-.sidebar-button {
+.sidebar-buttons :global(.sidebar-button) {
     width: 28px;
     height: 28px;
     border: none;
@@ -254,7 +254,7 @@ header.focus-mode:hover .nav-toolbar-btn > svg {
     border: 1px solid transparent;
 }
 
-.sidebar-button:hover {
+.sidebar-buttons :global(.sidebar-button:hover) {
     background: rgba(255, 255, 255, 0.12);
     color: rgba(255, 255, 255, 0.9);
     transform: scale(1.05);
@@ -262,12 +262,12 @@ header.focus-mode:hover .nav-toolbar-btn > svg {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
-.sidebar-button:active {
+.sidebar-buttons :global(.sidebar-button:active) {
     transform: scale(0.95);
     transition: transform 0.1s ease;
 }
 
-.sidebar-button.active {
+.sidebar-buttons :global(.sidebar-button.active) {
     background: rgba(255, 255, 255, 0.15);
     color: rgba(255, 255, 255, 0.9);
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -640,7 +640,7 @@ ul::-webkit-scrollbar {
 
 
 /* Shared base class for header icon buttons */
-.header-icon-button {
+header :global(.header-icon-button) {
     position: fixed;
     top: 8px;
     width: 32px;
@@ -658,7 +658,7 @@ ul::-webkit-scrollbar {
     color: white;
 }
 
-.header-icon-button > svg {
+header :global(.header-icon-button > svg) {
     opacity: 0.7;
     transition: opacity 0.2s ease;
 }
@@ -671,7 +671,7 @@ header.focus-mode:hover  .focus-mode-icon > svg {
     opacity: 0.7;
 } */
 
-.header-icon-button:hover > svg {
+header :global(.header-icon-button:hover > svg) {
     opacity: 1;
 }
 
@@ -737,7 +737,7 @@ header.focus-mode:hover  .focus-mode-icon > svg {
     pointer-events: none;
 }
 
-.settings-menu-icon {
+header :global(.settings-menu-icon) {
     right: 47px;
     border: 0;
     background: transparent;
@@ -886,7 +886,7 @@ header.focus-mode:hover  .focus-mode-icon > svg {
 .trash-icon.hidden,
 .tab-wrapper.hidden,
 .help-menu-icon.hidden,
-.settings-menu-icon.hidden {
+header :global(.settings-menu-icon.hidden) {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -2084,7 +2084,7 @@ header.focus-mode:hover  .focus-mode-icon > svg {
     }
 }
 
-.sidebar-button.active {
+.sidebar-buttons :global(.sidebar-button.active) {
     background: rgba(255, 255, 255, 0.15);
     color: rgba(255, 255, 255, 0.9);
     border: 1px solid rgba(255, 255, 255, 0.2);

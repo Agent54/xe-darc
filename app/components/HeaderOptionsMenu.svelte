@@ -135,7 +135,11 @@
 </div>
 
 <style>
-    .header-options-menu.hidden { display: none; }
+    .header-options-menu.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
     .header-options-trigger {
         display: flex;
         align-items: center;
@@ -148,37 +152,108 @@
         color: inherit;
         cursor: pointer;
     }
+    .header-options-menu:not(.submenu) > .header-options-trigger > :global(svg) {
+        opacity: 0.7;
+        transition: opacity 0.2s ease;
+    }
+    .header-options-menu:not(.submenu):hover > .header-options-trigger > :global(svg) {
+        opacity: 1;
+    }
     .submenu { position: relative; }
     .submenu > .header-options-trigger {
         justify-content: flex-start;
         gap: 10px;
         padding: 8px 10px;
     }
+    .submenu > .header-options-trigger > :global(svg) {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        opacity: 0.5;
+        transition: opacity 0.15s ease;
+    }
+    .submenu:hover > .header-options-trigger > :global(svg),
+    .submenu > .header-options-trigger:focus-visible > :global(svg) {
+        opacity: 0.9;
+    }
     .submenu > .header-options-trigger > span:first-of-type { flex: 1; }
     .header-options-panel {
+        --menu-active-background: var(--menu-hover-background);
+        --menu-active-hover-background: var(--menu-hover-background);
+        --menu-active-color: var(--menu-color);
         position: absolute;
         top: 17px;
         right: 0;
         width: 224px;
         z-index: 10010;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: auto;
+        transition: opacity 0s var(--hover-menu-close-delay, 0.45s), visibility 0s var(--hover-menu-close-delay, 0.45s);
     }
     .submenu > .header-options-panel {
         top: 0;
         right: 100%;
     }
+    :global(header:hover) .header-options-panel {
+        --hover-menu-close-delay: 0.25s;
+    }
     .header-options-menu:hover > .header-options-panel,
+    .header-options-panel:hover,
     .header-options-panel.keyboard-open {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
         transition: opacity 0.25s ease, visibility 0.25s ease;
     }
+    .header-options-panel.keyboard-open {
+        transition: none;
+    }
+    .header-options-panel.menu-force-close,
+    .header-options-panel.menu-force-close:hover,
+    .header-options-menu:hover > .header-options-panel.menu-force-close,
+    .header-options-panel.keyboard-open.menu-force-close {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        transition: opacity 0.3s ease, visibility 0.3s ease !important;
+    }
+    :global(header.window-background) .header-options-panel,
+    :global(header.window-background) .header-options-panel:hover,
+    :global(header.window-background) .header-options-menu:hover > .header-options-panel,
+    :global(header.window-background) .header-options-panel.keyboard-open {
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
     .header-options-panel :global(.menu-item) {
         padding: 8px 10px;
         font: var(--menu-font);
         color: var(--menu-color);
+        letter-spacing: -0.008em;
     }
-    .header-options-panel.keyboard-open {
-        transition: none;
+    .header-options-panel :global(.menu-item.menu-action.active:hover) {
+        color: var(--menu-color);
+    }
+    .header-options-panel :global(.menu-caption) {
+        padding: 8px 10px 6px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+    .header-options-panel :global(.settings-menu-version) {
+        color: var(--menu-muted-color);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0;
+    }
+    .header-options-panel :global(.menu-icon-item svg) {
+        width: 16px;
+        height: 16px;
+    }
+    .header-options-panel :global(.checkmark) {
+        color: var(--menu-color);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
     }
 </style>

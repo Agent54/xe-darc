@@ -44,9 +44,12 @@ const fixture = `<script>
 ${section('{#snippet helpMenu()}', '{/snippet}\n\n    <HeaderOptionsMenu').replace(/\n\n    <HeaderOptionsMenu$/, '')}
 <header>${section('<HeaderOptionsMenu label="Options"', '</HeaderOptionsMenu>')}</header>
 ${section('{#snippet developerMenu(select)}', '{/snippet}')}
-<div class="developer-fixture">${section('<AppToolbarMenu label="Developer"', '</AppToolbarMenu>')}</div>
+<div class="sidebar-right developer-fixture"><div class="sidebar-buttons">${section('<AppToolbarMenu label="Developer"', '</AppToolbarMenu>')}</div></div>
 <button class="lights" oncontextmenu={event => { event.preventDefault(); event.stopPropagation(); appearanceMenu = { x: event.clientX, y: event.clientY, area: 'status-lights', target: event.currentTarget } }}>Status lights: {statusLightsEnabled}</button>
 ${section('{#if appearanceMenu}', '{/if}')}
+<style>
+${Deno.readTextFileSync(`${root}app/app.css`)}
+</style>
 `
 const modules = {
     entry: `import { mount } from 'svelte'; import Fixture from 'fixture'; window.actions = []; mount(Fixture, { target: document.body })`,
@@ -76,8 +79,8 @@ const { output } = await bundle.generate({ format: 'es' })
 await bundle.close()
 const server = Deno.serve({ hostname: '127.0.0.1', port: 0, onListen() {} }, request => {
     if (new URL(request.url).pathname === '/fixture.js') { return new Response(output[0].code, { headers: { 'content-type': 'text/javascript' } }) }
-    return new Response(`<style>${Deno.readTextFileSync(`${root}app/app.css`)}\n${Deno.readTextFileSync(`${root}app/menus.css`)}</style>
-        <style>body { background: #151515; color: white; } svg { width: 16px; height: 16px; } .developer-fixture { position: fixed; right: 20px; top: 300px; } .lights { position: fixed; right: 20px; bottom: 20px; }</style>
+    return new Response(`<style>${Deno.readTextFileSync(`${root}app/menus.css`)}</style>
+        <style>body { background: #151515; color: white; } svg { width: 16px; height: 16px; } .lights { position: fixed; right: 60px; bottom: 20px; }</style>
         <script type="module" src="/fixture.js"></script>`, { headers: { 'content-type': 'text/html' } })
 })
 let browser
@@ -99,6 +102,14 @@ try {
     const menu = label => `[role="menu"][aria-label="${label}"]`
     const trigger = label => `button[aria-label="${label}"]`
     const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
+    const optionsRect = await page.$eval(trigger('Options'), node => node.getBoundingClientRect().toJSON())
+    assert.ok(optionsRect.right >= 950 && optionsRect.right <= 956, `Options button stays on right side of header (got right=${optionsRect.right})`)
+    assert.equal(await page.$eval(menu('Options'), node => getComputedStyle(node).visibility), 'hidden', 'Options hover menu starts hidden')
+    assert.equal(await page.$eval(menu('Options'), node => getComputedStyle(node).opacity), '0', 'Options hover menu starts transparent')
+    assert.equal(await page.$eval(menu('Help'), node => getComputedStyle(node).visibility), 'hidden', 'Help hover submenu starts hidden')
+    const devRect = await page.$eval(trigger('Developer'), node => node.getBoundingClientRect().toJSON())
+    assert.equal(Math.round(devRect.width), 28, 'Developer button inherits sidebar-button width')
+    assert.equal(Math.round(devRect.height), 28, 'Developer button inherits sidebar-button height')
     for (const label of ['Developer']) {
         await page.hover(trigger(label))
         await page.mouse.down()
