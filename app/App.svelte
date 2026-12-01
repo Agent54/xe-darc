@@ -3462,7 +3462,7 @@
 </script>
 
 <svelte:head>
-    <title>{data.spaces[data.spaceMeta.activeSpace]?.name || 'Xe Computer'}</title>
+    <title>{(data.spaces[data.spaceMeta.activeSpace]?.name || 'Xe Computer') + (import.meta.env.DEV ? ' (dev)' : '')}</title>
 </svelte:head>
 
 <!-- {#snippet trashIcon()}

@@ -12,7 +12,10 @@ services:
         published: "5194"
         host_ip: "127.0.0.1"
         protocol: tcp
-        app_protocol: https
+        # Dev server defaults to HTTP when local certs are absent and only enables
+        # HTTPS when certs/device.key and certs/localhost.crt exist, so do not
+        # hardcode HTTPS here.
+        # app_protocol: https
       - "127.0.0.1:8787:8787"
       # - name: main
       #   target: 8086

@@ -29,7 +29,64 @@ import tailwindcss from '@tailwindcss/vite'
 
 // dotenv.config();
 
+const devLogoPath = new URL('./app/assets/photon_logo_dev.png', import.meta.url);
+const manifestPath = new URL('./public/.well-known/manifest.webmanifest', import.meta.url);
+
+const devAppIdentityPlugin = {
+  name: 'dev-app-identity',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const reqPath = req.url?.split('?')[0];
+      if (reqPath === '/.well-known/manifest.webmanifest') {
+        const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+        const rewriteIcon = (icon) =>
+          icon?.src === '/photon_logo.png'
+            ? { ...icon, src: '/photon_logo_dev.png' }
+            : icon;
+        const devManifest = {
+          ...manifest,
+          name: `${manifest.name} (dev)`,
+          short_name: `${manifest.short_name || manifest.name} (dev)`,
+          icons: Array.isArray(manifest.icons) ? manifest.icons.map(rewriteIcon) : manifest.icons,
+          shortcuts: Array.isArray(manifest.shortcuts)
+            ? manifest.shortcuts.map((shortcut) => ({
+                ...shortcut,
+                icons: Array.isArray(shortcut.icons) ? shortcut.icons.map(rewriteIcon) : shortcut.icons,
+              }))
+            : manifest.shortcuts,
+        };
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        res.end(JSON.stringify(devManifest, null, 2));
+        return;
+      }
+      if (reqPath === '/photon_logo_dev.png') {
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        res.end(fs.readFileSync(devLogoPath));
+        return;
+      }
+      next();
+    });
+  },
+  transformIndexHtml(html) {
+    return html
+      .replace(/<title>(.*?)<\/title>/, '<title>$1 (dev)</title>')
+      .replaceAll('/photon_logo.png', '/photon_logo_dev.png');
+  },
+};
+
 const plugins = [
+  devAppIdentityPlugin,
   // cloudflare(),
   {
     name: 'patch-link-color',
@@ -160,7 +217,16 @@ if (process.env.NODE_ENV === 'production') {
 // })
 // }
 
-console.log('Vite config loaded - Server port: 5194, DevTools proxy port: 9226');
+const certKeyPath = new URL('./certs/device.key', import.meta.url);
+const certFilePath = new URL('./certs/localhost.crt', import.meta.url);
+const httpsConfig = fs.existsSync(certKeyPath) && fs.existsSync(certFilePath)
+  ? {
+      key: fs.readFileSync(certKeyPath),
+      cert: fs.readFileSync(certFilePath),
+    }
+  : undefined;
+
+console.log(`Vite config loaded - Server port: 5194 (${httpsConfig ? 'https' : 'http'}), DevTools proxy port: 9226`);
 
 const iwaManifest = JSON.parse(
   fs.readFileSync(
@@ -190,10 +256,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5194,
     strictPort: true,
-    https: fs.existsSync('./certs/device.key') ? {
-      key: fs.readFileSync('./certs/device.key'),
-      cert: fs.readFileSync('./certs/localhost.crt'),
-    } : undefined,
+    https: httpsConfig,
     cors: { 
       origin: '*' // /^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/ 
     },
@@ -217,7 +280,7 @@ export default defineConfig({
     },
     // ...(process.env.container === 'true' && { allowedHosts: true }),
     hmr: {
-      protocol: 'wss',
+      protocol: httpsConfig ? 'wss' : 'ws',
       clientPort: 5194,
       host: 'localhost' // FIXME: localhost
       // ...(process.env.container !== 'true' && { clientPort: 5193,  host: 'localhost' })
