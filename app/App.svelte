@@ -48,7 +48,7 @@
     import { shortcuts, shortcutActionIds, createShortcutMatcher, createShortcutHandler, listenForShortcutHelpCancellation, isMacPlatform as detectMacPlatform } from './lib/shortcuts.js'
     import { createShortcutActions } from './lib/shortcut-actions.js'
     import { createTabHistorySwitcher } from './lib/tab-activation-history.js'
-    import { createScrollGestures } from './lib/scroll-gestures.js'
+    import { createScrollGestures, createFrameScrollMotion } from './lib/scroll-gestures.js'
     import { closeWindow, minimizeWindow, maximizeWindow, maximizeLeft, maximizeRight, maximizeTop, maximizeBottom, centerGoldenRatio, bottomRightPane, isWindowMaximized } from './lib/window-controls.js'
     import { tabDrag, startTabDrag, setActivateRafId, didDragOccurred, cancelDrag, onDrop } from './lib/tab-drag.svelte.js'
     const iwaVersion = __IWA_VERSION__
@@ -1014,6 +1014,11 @@
     let tabHistorySwitch = $state(null)
     let scrollGestureProgress = $state(null)
     let frameScrollScale = $state(1)
+    let frameScrollAnimating = $state(false)
+    const frameScrollMotion = createFrameScrollMotion({
+        getContainer: () => scrollContainer,
+        onActiveChange: active => { frameScrollAnimating = active }
+    })
     const scrollGestures = createScrollGestures({
         onProgress: progress => { scrollGestureProgress = progress },
         onTrigger: direction => {
@@ -1024,19 +1029,26 @@
                 tabHistorySwitcher.show()
             }
         },
-        onPan: delta => {
-            if (scrollContainer) {
-                scrollContainer.scrollBy({ left: delta / frameScrollScale, behavior: 'instant' })
-            }
+        onPan: delta => { frameScrollMotion.pan(delta) },
+        onScale: scale => {
+            frameScrollScale = scale
+            frameScrollMotion.setScale(scale)
         },
-        onScale: scale => { frameScrollScale = scale },
+        onCancelPan: () => { frameScrollMotion.cancelPan() },
         isOverviewOpen: () => data.ui.viewMode === 'tile' || !!tabHistorySwitch?.visible
     })
 
-    onMount(() => scrollGestures.listen(window))
+    onMount(() => {
+        const stop = scrollGestures.listen(window)
+        return () => {
+            stop()
+            frameScrollMotion.reset()
+        }
+    })
 
     function enterGridView () {
         scrollGestures.setFrameMode(false)
+        frameScrollMotion.reset()
         const layout = { focusModeEnabled, tabSidebarVisible, rightToolbarAutohide, openSidebars }
         if (!focusModeEnabled) {
             toggleFocusMode()
@@ -2047,6 +2059,9 @@
     }
 
     function handleScroll() {
+        if (frameScrollAnimating) {
+            return
+        }
         isScrolling = true
         
         if (scrollTimeout) {
@@ -4702,7 +4717,7 @@
 <div
     class:overlay-open={data.ui.viewMode === 'tile' || tabHistorySwitch?.visible}
     class:frame-scroll-mode={frameScrollScale !== 1}
-    style:--frame-scroll-scale={frameScrollScale}
+    class:frame-scroll-animating={frameScrollAnimating}
     class:leaflet-mode={data.ui.viewMode === 'leaflet'}
     class="controlled-frame-container browser-frame"
     class:window-controls-overlay={headerPartOfMain}

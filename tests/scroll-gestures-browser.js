@@ -11,6 +11,7 @@ await withSidebarFixture('scroll-gestures', async ({ page }) => {
     await page.keyboard.down('Alt')
     await page.keyboard.down('Shift')
     assert.equal(await page.evaluate(() => window.gestureState().scale), .9)
+    await page.waitForFunction(() => window.gestureState().renderedScale < 1)
     await page.mouse.wheel({ deltaX: 120, deltaY: 2 })
     await page.waitForFunction(() => window.gestureState().left > 0)
     await page.mouse.wheel({ deltaX: 1, deltaY: -100 })
@@ -18,6 +19,7 @@ await withSidebarFixture('scroll-gestures', async ({ page }) => {
     assert.equal(await page.evaluate(() => window.gestureState().pageWheels), 0, 'content cannot take modified wheel events')
     await page.keyboard.up('Shift')
     assert.equal(await page.evaluate(() => window.gestureState().scale), 1)
+    await page.waitForFunction(() => window.gestureState().renderedScale === 1 && !window.gestureState().animating)
     await page.keyboard.up('Alt')
     await page.mouse.wheel({ deltaY: 20 })
     await page.waitForFunction(() => window.gestureState().pageWheels === 1)
@@ -115,7 +117,7 @@ await withSidebarFixture('scroll-gestures', async ({ page }) => {
     await page.keyboard.up('Control')
     console.log('Shell gestures: real modified wheel capture, axis lock, scale release, normal scroll restoration, thresholds, persistent history, layout restoration and Control selection passed')
 }, `
-    import { createScrollGestures } from './app/lib/scroll-gestures.js'
+    import { createFrameScrollMotion, createScrollGestures } from './app/lib/scroll-gestures.js'
     import { createTabHistorySwitcher } from './app/lib/tab-activation-history.js'
     let tabHistorySwitch = $state(null)
     let focusModeEnabled = false, tabSidebarVisible = true, rightToolbarAutohide = false
@@ -140,6 +142,8 @@ await withSidebarFixture('scroll-gestures', async ({ page }) => {
     window.testGridEntry = () => { restoreLayout = enterGridView() }
     window.testGridExit = () => restoreLayout()
     window.gestureState = () => ({ progress: scrollGestureProgress, scale: frameScrollScale,
+        renderedScale: Number(scrollContainer.style.getPropertyValue('--frame-scroll-scale')) || 1,
+        animating: frameScrollAnimating,
         viewMode: data.ui.viewMode, history: tabHistorySwitch, left: scrollContainer.scrollLeft, pageWheels,
         layout: [focusModeEnabled, tabSidebarVisible, rightToolbarAutohide, [...openSidebars]] })
 `)
