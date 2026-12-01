@@ -5,7 +5,7 @@
     import { readAgentAttachment, validateAgentAttachments } from '../lib/agent-attachments.js'
     import { getTabTitle } from '../lib/tab-title.js'
     import { agent, agentState } from '../lib/agent.js'
-    import { clickToScroll } from '../lib/click-to-scroll.js'
+    import { nestedScroll } from '../lib/nested-scroll.js'
     import { readAcpSettings } from '../lib/acp-settings.js'
     import { configValues, demoModels, getModelConfig, modelAvatar } from '../lib/agent-models.js'
     import ToolValue from './ToolValue.svelte'
@@ -17,6 +17,11 @@
         switchToActivity, switchToAIAgent, switchToDevTools, devModeEnabled = false,
         viewMode = 'default', currentTab = null, currentGroup = null, conv = $bindable(false)
     } = $props()
+
+    const nestedScrollOptions = {
+        selector: '.agent-markdown-content, .agent-tool-result, .agent-info-card.tool .agent-info-card-details, .agent-approval .agent-info-card-details, .agent-history-dropdown-content, pre:not(.tool-value), textarea',
+        parent: '.sidebar-content'
+    }
 
     let conversation = $state('')
     let attachments = $state([])
@@ -884,7 +889,7 @@ The current system demonstrates strong performance and security characteristics.
 	{devModeEnabled}
 >
 	{#snippet children()}
-		<div class="agent-panel" use:clickToScroll={'.agent-markdown-content, .agent-tool-result, .agent-info-card.tool .agent-info-card-details, .agent-approval .agent-info-card-details, .agent-history-dropdown-content, pre:not(.tool-value), textarea'}>
+		<div class="agent-panel" use:nestedScroll={nestedScrollOptions}>
 		<div class="agent-sticky-header">
 			{#if chatHistoryList.length > 0}
 			<div class="agent-header-row">
@@ -1772,8 +1777,8 @@ The current system demonstrates strong performance and security characteristics.
 	.agent-working-thought :global(p) { margin: 6px 0; }
 	.agent-working-item pre { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 ui-monospace, monospace; max-height: 240px; overflow-y: auto; }
 	.agent-panel { display: flex; flex-direction: column; min-height: 100%; color: #ddd }
-	.agent-panel :global(:is(.agent-markdown-content, .agent-tool-result, .agent-info-card.tool .agent-info-card-details, .agent-approval .agent-info-card-details, .agent-history-dropdown-content, pre:not(.tool-value), textarea):not([data-scroll-active])) {
-		overflow: hidden;
+	.agent-panel :global(:is(.agent-markdown-content, .agent-tool-result, .agent-info-card.tool .agent-info-card-details, .agent-approval .agent-info-card-details, .agent-history-dropdown-content, pre:not(.tool-value), textarea)) {
+		overscroll-behavior: none;
 	}
 	.agent-connection-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px }
 	.agent-connection-row span { flex: 1 }

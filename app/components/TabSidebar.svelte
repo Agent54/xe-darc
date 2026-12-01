@@ -47,6 +47,7 @@
     import { sidebarMenuCloseDelay } from '../lib/sidebar-menu-timing.js'
     import { observeScrollEdges } from '../lib/scroll-edges.js'
     import { pinnedSectionScroll } from '../lib/pinned-section-scroll.js'
+    import { nestedScroll } from '../lib/nested-scroll.js'
     import { scrollTension, stretchScrollTension, releaseScrollTension } from '../lib/scroll-tension.js'
     import { getSidebarPinnedItems, tabGroupMetadataId } from '../lib/tab-groups.js'
     import { getActivitySidebarItems, getActivityGroupTabs } from '../lib/tab-activity.js'
@@ -492,8 +493,13 @@
         }, 150)
     }
     
+    const tabGroupScrollOptions = {
+        selector: '.tab-group-content',
+        parent: (node) => node.closest('.tab-content-container.searching:not(.multi-space)') || node
+    }
+
     function handleTabContentWheel(event) {
-        if (!tabListRef || tabSearchQuery) return
+        if (event.defaultPrevented || !tabListRef || tabSearchQuery) return
         
         const scrollLeft = tabListRef.scrollLeft
         const maxScroll = tabListRef.scrollWidth - tabListRef.clientWidth
@@ -504,7 +510,7 @@
         // Minimum accumulated deltaX before spring activates (increased from 120)
         
         // Detect vertical scrolling and disable spring
-        if (Math.abs(event.deltaY) > Math.abs(event.deltaX) * 2) {
+        if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
             isVerticalScrolling = true
             accumulatedDeltaX = 0
             if (verticalScrollTimeout) clearTimeout(verticalScrollTimeout)
@@ -515,7 +521,7 @@
         }
         
         // If currently vertical scrolling, ignore horizontal component
-        if (isVerticalScrolling) return
+        if (isVerticalScrolling || !event.deltaX) return
         
         // Mark as horizontal scrolling to disable vertical scrolling in tabs list
         markHorizontalScrolling()
@@ -1318,6 +1324,7 @@
     
     function revealGroupActivationTab(element) {
         if (tabDrag.active || tabDrag.pending || groupResize) return
+        if (element.closest('[data-nested-scroll-lock="parent"]')) return
         const wrapper = element.closest('.tab-group-wrapper.expanded')
         const content = wrapper?.querySelector('.tab-group-content')
         const target = content?.querySelector('.group-activation-target')
@@ -2375,7 +2382,7 @@
                                             {/if}
                                         {/if}
                                     {/snippet}
-                                <div class="space-tabs-sections" onscroll={handleTabsListScroll} use:pinnedSectionScroll={!tabSearchQuery}>
+                                <div class="space-tabs-sections" onscroll={handleTabsListScroll} use:pinnedSectionScroll={!tabSearchQuery} use:nestedScroll={tabGroupScrollOptions}>
                                     <div class="pinned-tabs-section">
                                     {#if spacePending.length || pendingHoveredSpace === spaceId}
                                         <ArchivedTabsMenu label="Pending" count={spacePending.length} pending
@@ -4392,13 +4399,10 @@
         flex: 1;
         max-height: var(--tab-group-max-height, 206px);
         overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior-y: none;
         scrollbar-width: thin;
         scrollbar-color: #ffffff33 transparent;
-    }
-
-    .tab-group-scroll:global([data-scroll-top='true']) > .tab-group-content,
-    .tab-group-scroll:global([data-scroll-bottom='true']) > .tab-group-content {
-        overscroll-behavior-y: contain;
     }
 
     .tab-group-wrapper.expanded:not(.active) .tab-item-container.group-activation-target,

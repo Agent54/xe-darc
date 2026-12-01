@@ -15,10 +15,19 @@ export function pinnedSectionScroll (node, enabled = true) {
         accumulated = offset = 0
     }
 
+    function syncBoundary () {
+        if (enabled) {
+            node.dataset.pinnedBoundary = String(boundary)
+        } else {
+            delete node.dataset.pinnedBoundary
+        }
+    }
+
     function measure () {
         const wasHidden = node.scrollTop >= boundary - 1
         const previous = boundary
         boundary = section.getBoundingClientRect().height
+        syncBoundary()
         if (enabled && wasHidden) node.scrollTop += boundary - previous
     }
 
@@ -41,9 +50,11 @@ export function pinnedSectionScroll (node, enabled = true) {
         if (!enabled || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) * 2) return
         const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? node.clientHeight : 1)
         // Let expanded groups and pending lists consume their own scrolling first.
-        for (let inner = event.target; inner && inner !== node; inner = inner.parentElement) {
-            if (inner.scrollHeight <= inner.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(inner).overflowY)) continue
-            if (delta < 0 ? inner.scrollTop > 0 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1) return
+        if (node.dataset.nestedScrollLock !== 'parent') {
+            for (let inner = event.target; inner && inner !== node; inner = inner.parentElement) {
+                if (inner.scrollHeight <= inner.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(inner).overflowY)) continue
+                if (delta < 0 ? inner.scrollTop > 0 : inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1) return
+            }
         }
 
         if (offset && delta > 0) {
@@ -95,10 +106,12 @@ export function pinnedSectionScroll (node, enabled = true) {
         update (value) {
             enabled = value
             reset()
+            syncBoundary()
             if (enabled) node.scrollTop = boundary
         },
         destroy () {
             reset()
+            delete node.dataset.pinnedBoundary
             observer.disconnect()
             node.removeEventListener('wheel', wheel)
         }
