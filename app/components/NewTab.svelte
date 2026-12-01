@@ -2,27 +2,32 @@
     import { Canvas } from '@threlte/core'
     import Scene from './InteractiveLineScene.svelte'
     import data from '../data.svelte.js'
-    import { resolveNewTabInput } from '../lib/new-tab-input.js'
+    import { getNewTabAction, resolveNewTabInput, resolveNewTabInputForAction } from '../lib/new-tab-input.js'
     // import { sandbox } from './sandbox.js'
     
     let { tab, isActive = false } = $props()
     
     let inputValue = $state('')
-    let detectedInput = $state(null)
+    let detectedAction = $state(null)
+    let detectionTimeout = null
     let mouseX = $state(0)
     let mouseY = $state(0)
 
-    $effect(() => {
-        const value = inputValue
-        detectedInput = null
-        if (!value.trim()) return
+    function scheduleDetection (value) {
+        if (detectionTimeout) {
+            clearTimeout(detectionTimeout)
+            detectionTimeout = null
+        }
+        if (!value.trim()) {
+            detectedAction = null
+            return
+        }
 
-        const timeout = setTimeout(() => {
-            detectedInput = resolveNewTabInput(value)
+        detectionTimeout = setTimeout(() => {
+            detectionTimeout = null
+            detectedAction = getNewTabAction(resolveNewTabInput(value))
         }, 150)
-
-        return () => clearTimeout(timeout)
-    })
+    }
     
     // AI completions with proper cancellation and tracking
     let completions = $state([])
@@ -267,6 +272,7 @@
         const newValue = event.target.value
         
         inputValue = newValue
+        scheduleDetection(newValue)
         
         // Clear completions if input is empty
         if (!newValue.trim()) {
@@ -367,6 +373,7 @@
         const filteredCompletions = completions.filter(c => c.trim().length > 0)
         if (index >= 0 && index < filteredCompletions.length) {
             inputValue = filteredCompletions[index]
+            scheduleDetection(inputValue)
             selectedCompletionIndex = -1
             
             const input = document.querySelector('.omnibar-input')
@@ -409,8 +416,10 @@
 
     function handleSubmit(event) {
         event.preventDefault()
-        const input = resolveNewTabInput(inputValue)
-        if (input) data.navigate(tab.id, input.url)
+        const input = resolveNewTabInputForAction(inputValue, detectedAction)
+        if (input) {
+            data.navigate(tab.id, input.url)
+        }
     }
     
     function handleMouseMove(event) {
@@ -520,6 +529,10 @@
             }
             
             // Clear any pending timeouts
+            if (detectionTimeout) {
+                clearTimeout(detectionTimeout)
+                detectionTimeout = null
+            }
             if (completionTimeout) {
                 clearTimeout(completionTimeout)
                 completionTimeout = null
@@ -623,11 +636,11 @@
             </form>
             
             <div class="action-buttons flex gap-3 justify-center mt-4">
-                <button class:detected={detectedInput?.isSearch === false} class="action-btn go-btn px-4 py-2 text-sm bg-black/80 text-white/80 rounded-lg border border-white/10 hover:bg-black/90 hover:text-white hover:border-white/20 hover:cursor-pointer transition-all duration-200">
+                <button class:detected={detectedAction === 'go'} class="action-btn go-btn px-4 py-2 text-sm bg-black/80 text-white/80 rounded-lg border border-white/10 hover:bg-black/90 hover:text-white hover:border-white/20 hover:cursor-pointer transition-all duration-200">
                     go
                 </button>
 
-                <button class:detected={detectedInput?.isSearch === true} class="action-btn search-btn px-4 py-2 text-sm bg-black/80 text-white/80 rounded-lg border border-white/10 hover:bg-black/90 hover:text-white hover:border-white/20 hover:cursor-pointer transition-all duration-200">
+                <button class:detected={detectedAction === 'search'} class="action-btn search-btn px-4 py-2 text-sm bg-black/80 text-white/80 rounded-lg border border-white/10 hover:bg-black/90 hover:text-white hover:border-white/20 hover:cursor-pointer transition-all duration-200">
                     search
                 </button>
                 <button class="action-btn ask-btn px-4 py-2 text-sm bg-black/80 text-white/80 rounded-lg border border-white/10 hover:bg-black/90 hover:text-white hover:border-white/20 hover:cursor-pointer transition-all duration-200">
