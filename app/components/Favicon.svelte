@@ -6,6 +6,7 @@
     import Tooltip from './Tooltip.svelte'
     import McpActivityGlow from './McpActivityGlow.svelte'
     import { mcpAccess } from '../lib/agent-activity.js'
+    import { resolveFavicon } from '../lib/xe-extension.js'
     
     let { tab, security = null, showButton = true, size = 'normal' } = $props()
     let failedFaviconSrc = $state(null)
@@ -123,6 +124,12 @@
     </svg>
 {/snippet}
 
+{#snippet faviconImage(src)}
+    {#await resolveFavicon(src) then resolved}
+        <img src={resolved} alt="" class="favicon" draggable="false" onerror={() => handleFaviconError(src)} />
+    {/await}
+{/snippet}
+
 {#snippet fallbackIcon()}
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="fallback-favicon w-4 h-4">
         <circle cx="12" cy="12" r="8.25" />
@@ -174,7 +181,7 @@
         {:else if faviconContent.type === 'emoji'}
             <span class="favicon-emoji">{faviconContent.emoji}</span>
         {:else if faviconContent.type === 'image'}
-            <img src={faviconContent.src} alt="" class="favicon" draggable="false" onerror={() => handleFaviconError(faviconContent.src)} />
+            {@render faviconImage(faviconContent.src)}
         {:else if faviconContent.type === 'svg'}
             {@html faviconContent.markup}
         {:else if faviconContent.type === 'newTab'}
@@ -194,7 +201,7 @@
         {:else if faviconContent.type === 'emoji'}
             <span class="favicon-emoji">{faviconContent.emoji}</span>
         {:else if faviconContent.type === 'image'}
-            <img src={faviconContent.src} alt="" class="favicon" draggable="false" onerror={() => handleFaviconError(faviconContent.src)} />
+            {@render faviconImage(faviconContent.src)}
         {:else if faviconContent.type === 'svg'}
             {@html faviconContent.markup}
         {:else if faviconContent.type === 'newTab'}

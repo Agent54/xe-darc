@@ -119,6 +119,10 @@ import { mount } from 'svelte'
 import App from './App.svelte'
 import data from './data.svelte.js'
 import { getWindowSessionHints, getWindowSessionStartup, getWindowBounds, rememberWindowBounds, restoreWindowBounds, openWindowSession } from './lib/window-session.js'
+import * as xeExtension from './lib/xe-extension.js'
+
+// POC: try from devtools, e.g. await xeExtension.extensionFavicon('https://github.com')
+window.xeExtension = xeExtension
 
 const initialWindowSizeKey = 'initialWindowSizeApplied-v1'
 const initialWindowPositionKey = 'initialWindowPositionApplied-v1'
