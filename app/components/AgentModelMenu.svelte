@@ -134,10 +134,9 @@
 
 <button bind:this={trigger} class="agent-model-trigger" type="button" aria-label="Harness, model and thinking effort"
     aria-haspopup="dialog" aria-expanded={opened} aria-controls={opened ? menuId : undefined} data-model={selectedModel}
+    title={[harnessName, modelName, effort && configValues(effort).find(item => item.value === effort.currentValue)?.name].filter(Boolean).join(' · ')}
     onmousedown={open} onclick={event => { if (event.detail === 0) { open(event) } }}>
     {@render icon(`${harnessName} ${connection?.title || ''}`, currentGlyph)}
-    <span class="trigger-name">{modelName}</span>
-    {#if effort}<span class="trigger-effort">{configValues(effort).find(item => item.value === effort.currentValue)?.name}</span>{/if}
     <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>
 </button>
 
@@ -215,8 +214,6 @@
 
 <style>
     .agent-model-trigger { display: flex; align-items: center; gap: 9px; max-width: 100%; padding: 7px 9px; border: 1px solid #ffffff12; border-radius: 7px; background: #ffffff08; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-    .trigger-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .trigger-effort { color: #999; font-size: 11px; }
     .chevron { width: 12px; height: 12px; flex: none; }
     .harness-icon { position: relative; display: inline-flex; width: 22px; height: 22px; flex: none; }
     .harness-icon :global(svg) { width: 100%; height: 100%; }

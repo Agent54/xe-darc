@@ -69,7 +69,7 @@
     const selectedCommandIndex = $derived(Math.min(commandIndex, Math.max(0, commandCompletions.length - 1)))
     const isProcessing = $derived($agentState.processing || !!chat?.messages.some(message => message.local && message.streaming))
     const queuePaused = $derived($agentState.queuePaused)
-    const selectedHistoryId = $derived($agentState.activeConversationId || 'current')
+    const selectedHistoryId = $derived($agentState.activeConversationId || '')
     const chatHistoryList = $derived($agentState.conversations)
     const modelConfig = $derived(getModelConfig(chat?.configOptions))
     const selectedModel = $derived(modelConfig?.currentValue || demoModel)
@@ -291,7 +291,6 @@
     function handleHistoryChange(event) {
         const id = event.currentTarget.value
         if (id === 'show-all') { showAllHistory = true; event.currentTarget.value = selectedHistoryId }
-        else if (id === 'current') { clearHistory() }
         else { agent.selectConversation(id) }
     }
     function clearHistory() {
@@ -894,7 +893,6 @@ The current system demonstrates strong performance and security characteristics.
 			{#if chatHistoryList.length > 0}
 			<div class="agent-header-row">
 				<select class="agent-model-select" aria-label="Conversation" value={selectedHistoryId} disabled={isProcessing} onchange={handleHistoryChange}>
-					<option value="current">Current chat</option>
 					{#each (showAllHistory ? chatHistoryList : chatHistoryList.slice(0, 10)) as historyItem}
 						<option value={historyItem.id}
 							>{historyItem.title} [{new Date(historyItem.timestamp).toLocaleDateString('de-DE')}]</option
@@ -2527,8 +2525,12 @@ The current system demonstrates strong performance and security characteristics.
 	.agent-headphone-button:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
 	.agent-headphone-button:disabled { cursor: not-allowed; }
 
-	.agent-mic-button.low-opacity, .agent-headphone-button.low-opacity {
+	.agent-mic-button.low-opacity, .agent-headphone-button.low-opacity, .agent-attachment-button {
 		opacity: 0.4;
+	}
+
+	.agent-attachment-button:hover:not(:disabled), .agent-attachment-button:focus-visible {
+		opacity: 1;
 	}
 
 	.agent-mic-button:hover, .agent-headphone-button:hover:not(:disabled), .agent-attachment-button:hover:not(:disabled) {

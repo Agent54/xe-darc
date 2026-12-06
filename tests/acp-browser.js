@@ -261,7 +261,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('.assistant-doc .agent-markdown:not(.streaming) pre code').length === 2)
     assert.equal(host.headers.length, 0)
     const previousConversation = await page.evaluate(() => window.agentState.activeConversationId)
-    await page.select('select[aria-label="Conversation"]', 'current')
+    await button('New')
     await page.waitForFunction(id => window.agentState.activeConversationId !== id, {}, previousConversation)
     assert.equal(await page.$('.agent-markdown-message'), null)
     await page.evaluate(() => window.showSettings())
