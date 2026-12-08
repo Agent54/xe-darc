@@ -50,7 +50,7 @@
     import { createTabHistorySwitcher } from './lib/tab-activation-history.js'
     import { createScrollGestures, createFrameScrollMotion } from './lib/scroll-gestures.js'
     import { closeWindow, minimizeWindow, maximizeWindow, maximizeLeft, maximizeRight, maximizeTop, maximizeBottom, centerGoldenRatio, bottomRightPane, isWindowMaximized } from './lib/window-controls.js'
-    import { tabDrag, startTabDrag, setActivateRafId, didDragOccurred, cancelDrag, onDrop } from './lib/tab-drag.svelte.js'
+    import { tabDrag, startTabDrag, setPressRevert, didDragOccurred, cancelDrag, onDrop } from './lib/tab-drag.svelte.js'
     const iwaVersion = __IWA_VERSION__
     window.darc = { data }
 
@@ -1182,6 +1182,12 @@
         hovercardUrlBarExpanded = true
         await tick()
         hovercardComponent?.focusLocation()
+    }
+
+    function pressActivateTab (tab, index) {
+        const snapshot = data.captureTabActivation()
+        activateTab(tab, index)
+        setPressRevert(() => data.restoreTabActivation(snapshot))
     }
 
     async function activateTab (tab, index) {
@@ -3677,8 +3683,7 @@
                         role="tab"
                         tabindex="0"
                         aria-label={getTabDisplayLabel(tab, displayed)}
-                        onmousedown={(e) => { if (e.button === 0) { const wasActive = tab.id === data.spaceMeta.activeTabId; startTabDrag(tab.id, e.currentTarget, 'topbar', data.spaceMeta.activeSpace, e, wasActive); if (!wasActive) { setActivateRafId(requestAnimationFrame(() => activateTab(tab, i))) } } }}
-                        onclick={(e) => { if (e.button === 0 && !didDragOccurred() && tabDrag.wasAlreadyActive) activateTab(tab, i) }}
+                        onmousedown={(e) => { if (e.button === 0) { startTabDrag(tab.id, e.currentTarget, 'topbar', data.spaceMeta.activeSpace, e, tab.id === data.spaceMeta.activeTabId); pressActivateTab(tab, i) } }}
                         onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(tab, i) } }}
                         oncontextmenu={(e) => handleTabContextMenu(e, tab, i)}
                         onmouseenter={(e) => handleTabMouseEnter(tab, e)}

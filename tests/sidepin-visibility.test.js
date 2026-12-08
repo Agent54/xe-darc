@@ -236,7 +236,7 @@ for (const side of ['left', 'right']) {
             const bindHandler = (element, name) => {
                 const expression = element.attributes.find(attribute => attribute.name === name).value[0].expression
                 return new Function('tab', 'data', 'startTabDrag', 'togglePinnedFrames', 'didDragOccurred',
-                    'requestAnimationFrame', 'setActivateRafId', 'activateTab', 'i',
+                    'requestAnimationFrame', 'setPressRevert', 'activateTab', 'i',
                     `return (${appSource.slice(expression.start, expression.end)})`)(
                     { id }, { spaceMeta: { activeTabId: 'center-a', activeSpace: 'space' } },
                     (...args) => starts.push(args), target => h.toggle(target), () => dragged,

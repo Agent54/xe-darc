@@ -54,7 +54,7 @@
     import { formatPendingDateTime, formatPendingRemaining, getArchivedTabItems } from '../lib/pending-tabs.js'
     import { canFitSidebarHovercardHistory, fitSidebarHovercard, getSidebarHovercardPosition } from '../lib/hovercard-layout.js'
     import { createTabGroupPreview } from '../lib/tab-group-preview.svelte.js'
-    import { tabDrag, startTabDrag, startCreationDrag, setActivateRafId, didDragOccurred, onGroupExpand } from '../lib/tab-drag.svelte.js'
+    import { tabDrag, startTabDrag, startCreationDrag, setPressRevert, didDragOccurred, onGroupExpand } from '../lib/tab-drag.svelte.js'
     import { colors as spaceColors } from '../lib/utils.js'
     import { untrack, onMount, tick } from 'svelte'
     
@@ -920,10 +920,10 @@
         }   
     }
 
-    function finishTabPress(event, tabId, spaceId, expansionId = null) {
-        if (event.button !== 0 || !tabDrag.pending || didDragOccurred() || tabDrag.wasAlreadyActive || multiSpaceMode || tabSearchQuery) return
-        setActivateRafId(null)
-        if (data.spaceMeta.activeTabId !== tabId) activateTab(tabId, spaceId, expansionId)
+    function pressActivateTab(tabId, spaceId, expansionId = null) {
+        const snapshot = data.captureTabActivation(spaceId)
+        activateTab(tabId, spaceId, expansionId)
+        setPressRevert(() => data.restoreTabActivation(snapshot))
     }
 
     function startPinDrag(event, tab, spaceId) {
@@ -2279,18 +2279,12 @@
                                                      oncontextmenu={(e) => handleTabContextMenu(e, tab, i)}>
                                                     <button class="tab-item-main" onmousedown={(e) => {
                                                             if (e.button === 0) {
-                                                                const wasActive = tab.id === data.spaceMeta.activeTabId
-                                                                startTabDrag(tab.id, e.currentTarget.parentElement, 'sidebar', spaceId, e, wasActive)
-                                                                if (!wasActive && !multiSpaceMode && !tabSearchQuery) {
-                                                                    setActivateRafId(setTimeout(() => {
-                                                                        if (!didDragOccurred() && data.spaceMeta.activeTabId !== tab.id) activateTab(tab.id, spaceId)
-                                                                    }, 150))
-                                                                }
+                                                                startTabDrag(tab.id, e.currentTarget.parentElement, 'sidebar', spaceId, e, tab.id === data.spaceMeta.activeTabId)
+                                                                if (!multiSpaceMode && !tabSearchQuery) pressActivateTab(tab.id, spaceId, expansionId)
                                                             }
                                                         }}
-                                                        onmouseup={(e) => finishTabPress(e, tab.id, spaceId, expansionId)}
                                                         onclick={(e) => {
-                                                            if (e.detail === 0 || (e.button === 0 && !didDragOccurred() && (tabSearchQuery || multiSpaceMode || tabDrag.wasAlreadyActive))) {
+                                                            if (e.detail === 0 || (e.button === 0 && !didDragOccurred() && (tabSearchQuery || multiSpaceMode))) {
                                                                 activateTab(tab.id, spaceId, expansionId)
                                                             }
                                                         }}>
@@ -2339,18 +2333,12 @@
                                                             aria-label={item.title}
                                                             onmousedown={(e) => {
                                                                 if (e.button === 0) {
-                                                                    const wasActive = activationTab.id === data.spaceMeta.activeTabId
-                                                                    startTabDrag(item.tabs[0].id, e.currentTarget.closest('.tab-group-wrapper'), 'sidebar', spaceId, e, wasActive, null, 'group')
-                                                                    if (!wasActive && !multiSpaceMode && !tabSearchQuery) {
-                                                                        const tabId = activationTab.id
-                                                                        setActivateRafId(setTimeout(() => {
-                                                                            if (!didDragOccurred() && data.spaceMeta.activeTabId !== tabId) activateTab(tabId, spaceId, expansionId)
-                                                                        }, 150))
-                                                                    }
+                                                                    startTabDrag(item.tabs[0].id, e.currentTarget.closest('.tab-group-wrapper'), 'sidebar', spaceId, e, activationTab.id === data.spaceMeta.activeTabId, null, 'group')
+                                                                    // The second press of a double-click is left to ondblclick.
+                                                                    if (e.detail <= 1 && !multiSpaceMode && !tabSearchQuery) pressActivateTab(activationTab.id, spaceId, expansionId)
                                                                 }
                                                             }}
-                                                            onmouseup={(e) => finishTabPress(e, activationTab.id, spaceId, expansionId)}
-                                                            onclick={(e) => { if (e.detail === 0 || (e.detail === 1 && e.button === 0 && !didDragOccurred() && (tabSearchQuery || multiSpaceMode || tabDrag.wasAlreadyActive))) { activateTab(activationTab.id, spaceId, expansionId) } }}
+                                                            onclick={(e) => { if (e.detail === 0 || (e.detail === 1 && e.button === 0 && !didDragOccurred() && (tabSearchQuery || multiSpaceMode))) { activateTab(activationTab.id, spaceId, expansionId) } }}
                                                             ondblclick={(e) => { if (!tabSearchQuery && e.button === 0 && !didDragOccurred()) { e.stopPropagation(); data.activateSpace(spaceId); data.activate(activationTab.id); handleTabGroupToggle(expansionId, expanded) } }}>
                                                             <TabGroupPreview group={{ ...item, tabs: sidebarGroupTabs }} groupId={expansionId} activeTabId={activationTab.id} preview={groupPreview} active={active || spaceActive} disabled={tabDrag.active || tabDrag.pending} />
                                                         </button>

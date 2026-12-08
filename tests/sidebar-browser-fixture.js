@@ -118,6 +118,11 @@ const modules = {
         data.addDivider = spaceId => data.menuActions.push({ action: 'add-divider', spaceId })
         data.activate = tabId => { data.spaceMeta.activeTabId = tabId }
         data.previous = () => {}
+        data.captureTabActivation = () => ({ activeTabId: data.spaceMeta.activeTabId, history: [...data.spaces.space.activeTabsOrder] })
+        data.restoreTabActivation = snapshot => {
+            data.spaceMeta.activeTabId = snapshot.activeTabId
+            data.spaces.space.activeTabsOrder = snapshot.history
+        }
         data.isTabHibernated = () => false
         data.getTabLastActiveAt = id => data.docs[id]?.lastActiveAt || 0
         data.getAttachmentUrl = async src => src

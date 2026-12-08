@@ -120,7 +120,7 @@ const state = $state({
 })
 
 let pending = null
-let activateRafId = null
+let pressRevert = null
 let didDrag = false
 let dropCallback = null
 let groupExpandCallback = null
@@ -168,6 +168,7 @@ function startPending(tabId, tabEl, sourceZone, sourceSpaceId, e, wasAlreadyActi
     pending = { tabId, tabEl, sourceZone, sourceSpaceId, startX: e.clientX, startY: e.clientY, pinnedSide: pinnedSide || null, dragType }
     state.pending = true
     state.wasAlreadyActive = wasAlreadyActive
+    pressRevert = null
     didDrag = false
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('mouseup', handleMouseUp)
@@ -182,9 +183,15 @@ function startCreationDrag(type, element, spaceId, event) {
     pending.creating = true
 }
 
-function setActivateRafId(id) {
-    if (activateRafId !== null) clearTimeout(activateRafId)
-    activateRafId = id
+// Presses activate immediately; a drag or Escape starting from the same press undoes that activation.
+function setPressRevert(revert) {
+    pressRevert = pending ? revert : null
+}
+
+function revertPress() {
+    const revert = pressRevert
+    pressRevert = null
+    revert?.()
 }
 
 function handleMouseMove(e) {
@@ -192,11 +199,7 @@ function handleMouseMove(e) {
         const dx = e.clientX - pending.startX
         const dy = e.clientY - pending.startY
         if (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD) {
-            // Cancel pending tab activation so dragging doesn't switch tabs
-            if (activateRafId !== null) {
-                clearTimeout(activateRafId)
-                activateRafId = null
-            }
+            revertPress()
             const tabRect = (pending.dragType === 'group' ? pending.tabEl.querySelector('.tab-group') || pending.tabEl : pending.tabEl).getBoundingClientRect()
             didDrag = true
             state.active = true
@@ -647,7 +650,8 @@ function handleKeyDown(e) {
 }
 
 function handleMouseUp(event, cancelled = false) {
-    if (cancelled) setActivateRafId(null)
+    if (cancelled) revertPress()
+    pressRevert = null
     updateGroupHover(null)
     updateJoinHover(null)
     stopAutoScroll()
@@ -694,7 +698,6 @@ function handleMouseUp(event, cancelled = false) {
     state.sidepinZone = null
     state.dropTarget = null
     pending = null
-    activateRafId = null
 }
 
 // Resolve the drop target: which space, and the tab IDs of neighbors for order calculation
@@ -813,4 +816,4 @@ function onGroupExpand(cb) {
     }
 }
 
-export { state as tabDrag, startPending as startTabDrag, startCreationDrag, cancelDrag, setActivateRafId, didDragOccurred, onDrop, onGroupExpand }
+export { state as tabDrag, startPending as startTabDrag, startCreationDrag, cancelDrag, setPressRevert, didDragOccurred, onDrop, onGroupExpand }

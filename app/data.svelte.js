@@ -1260,6 +1260,34 @@ function activateSpace(spaceId, { ensureTab = true } = {}) {
     return true
 }
 
+// Snapshot taken before a press activates a tab, so a drag starting from that press can undo it exactly.
+function captureTabActivation(spaceId = spaceMeta.activeSpace) {
+    return {
+        activeSpace: spaceMeta.activeSpace,
+        activeSpacesOrder: [...spaceMeta.activeSpacesOrder],
+        activeTabId: spaceMeta.activeTabId,
+        histories: [...new Set([spaceMeta.activeSpace, spaceId])].filter(id => spaces[id]).map(id => [id, getSpaceActiveHistoryEntries(id)])
+    }
+}
+
+function restoreTabActivation(snapshot) {
+    if (!snapshot) {
+        return
+    }
+    if (spaceMeta.activeSpace !== snapshot.activeSpace && spaces[snapshot.activeSpace]) {
+        spaceMeta.activeSpace = snapshot.activeSpace
+        persistActiveSpaceForWindow(snapshot.activeSpace)
+    }
+    spaceMeta.activeSpacesOrder = snapshot.activeSpacesOrder
+    for (const [spaceId, history] of snapshot.histories) {
+        if (!spaces[spaceId]) continue
+        spaces[spaceId].activeTabsOrder = history
+        persistTabActiveHistoryForSpace(spaceId)
+    }
+    spaceMeta.activeTabId = snapshot.activeTabId
+    ui.tabActivation = { tabId: snapshot.activeTabId, source: 'navigation' }
+}
+
 function getPreviousActiveSpace() {
     // Return the second space in activeSpacesOrder (the previous one)
     if (spaceMeta.activeSpacesOrder.length > 1) {
@@ -1937,6 +1965,8 @@ const data = {
 
     activate,
     activateSpace,
+    captureTabActivation,
+    restoreTabActivation,
     getPreviousActiveSpace,
     getLastActiveNonPinnedTabId,
     getCurrentGroupTabId,

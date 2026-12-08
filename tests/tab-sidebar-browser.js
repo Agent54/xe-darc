@@ -58,6 +58,8 @@ const modules = {
         data.activateSpace = id => { data.spaceMeta.activeSpace = id }
         data.activate = id => { data.spaceMeta.activeTabId = id }
         data.previous = () => {}
+        data.captureTabActivation = () => ({ activeSpace: data.spaceMeta.activeSpace, activeTabId: data.spaceMeta.activeTabId })
+        data.restoreTabActivation = snapshot => Object.assign(data.spaceMeta, snapshot)
         data.pinSidebarTab = ({ tabId, fixed, beforeTabId, afterTabId }) => {
             const tab = data.docs[tabId]
             const pins = getSidebarPinnedTabs(data.spaces[tab.spaceId].tabs, fixed)
